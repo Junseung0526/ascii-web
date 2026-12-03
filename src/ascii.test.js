@@ -1,0 +1,37 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { pixelsToAscii, pixelsToBraille } from './ascii.js'
+
+const px = (...rgba) => new Uint8ClampedArray(rgba)
+
+test('흰색은 첫 문자, 검은색은 마지막 문자', () => {
+  const d = px(255, 255, 255, 255, 0, 0, 0, 255)
+  assert.equal(pixelsToAscii(d, 2, 1, ' .#', false, false).text, ' #\n')
+})
+
+test('반전하면 반대로', () => {
+  const d = px(255, 255, 255, 255, 0, 0, 0, 255)
+  assert.equal(pixelsToAscii(d, 2, 1, ' .#', true, false).text, '# \n')
+})
+
+test('투명 픽셀은 배경 취급', () => {
+  assert.equal(pixelsToAscii(px(0, 0, 0, 0), 1, 1, ' .#', false, false).text, ' \n')
+})
+
+test('컬러 모드는 < 를 이스케이프', () => {
+  const { html } = pixelsToAscii(px(0, 0, 0, 255), 1, 1, '<', false, true)
+  assert.match(html, /&lt;/)
+})
+
+test('점자: 2x4 전부 검정이면 ⣿, 전부 흰색이면 빈 점자', () => {
+  const black = new Uint8ClampedArray(2 * 4 * 4).fill(0).map((v, i) => (i % 4 === 3 ? 255 : 0))
+  const white = new Uint8ClampedArray(2 * 4 * 4).fill(255)
+  assert.equal(pixelsToBraille(black, 2, 4, false), '⣿\n')
+  assert.equal(pixelsToBraille(white, 2, 4, false), '⠀\n')
+})
+
+test('점자: 왼쪽 위 점 하나만', () => {
+  const d = new Uint8ClampedArray(2 * 4 * 4).fill(255)
+  d[0] = d[1] = d[2] = 0
+  assert.equal(pixelsToBraille(d, 2, 4, false), '⠁\n')
+})
