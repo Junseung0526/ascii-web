@@ -9,6 +9,7 @@
     "test": "node --test src/ascii.test.js"
   },
   "dependencies": {
+    "gifenc": "^1.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
