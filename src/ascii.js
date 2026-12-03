@@ -22,7 +22,7 @@ export function pixelsToAscii(d, cols, rows, chars, invert, color) {
 const DOT = [[0x01, 0x08], [0x02, 0x10], [0x04, 0x20], [0x40, 0x80]]
 
 // 카톡 같은 비고정폭 글꼴에서도 줄이 안 어긋나도록 점자(U+2800~)로 변환.
-// 빈 칸도 공백 대신 U+2800 이라 앞쪽 공백이 잘리지 않음.
+// 빈 칸은 U+2800 대신 점 하나(⠄): 카톡이 U+2800을 공백으로 보고 줄바꿈·앞공백 삭제를 함
 // Otsu: 밝기 분포를 두 덩어리로 가장 잘 나누는 기준값 (0~255)
 export function otsu(lum) {
   const hist = new Array(256).fill(0)
@@ -57,7 +57,7 @@ export function pixelsToBraille(d, w, h, invert) {
         if (cx + x >= w || cy + y >= h) continue
         if ((lum[(cy + y) * w + cx + x] < t) !== invert) bits |= DOT[y][x]
       }
-      text += String.fromCharCode(0x2800 + bits)
+      text += bits ? String.fromCharCode(0x2800 + bits) : '⠄'
     }
     text += '\n'
   }
