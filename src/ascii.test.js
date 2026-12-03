@@ -35,3 +35,9 @@ test('점자: 왼쪽 위 점 하나만', () => {
   d[0] = d[1] = d[2] = 0
   assert.equal(pixelsToBraille(d, 2, 4, false), '⠁\n')
 })
+
+test('점자: 흰 배경 위 연한 회색 선(축소된 가는 선)도 점이 찍힘', () => {
+  const d = new Uint8ClampedArray(2 * 4 * 4).fill(255)
+  for (const p of [0, 2, 4, 6]) d[p * 4] = d[p * 4 + 1] = d[p * 4 + 2] = 200 // 왼쪽 열만 회색
+  assert.equal(pixelsToBraille(d, 2, 4, false), '⡇\n')
+})
