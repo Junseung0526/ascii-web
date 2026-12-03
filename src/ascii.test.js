@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { pixelsToAscii, pixelsToBraille } from './ascii.js'
+import { pixelsToAscii, pixelsToBraille, pixelsToEmoji, pixelsToPhrase, PRESETS } from './ascii.js'
 
 const px = (...rgba) => new Uint8ClampedArray(rgba)
 
@@ -40,4 +40,17 @@ test('점자: 흰 배경 위 연한 회색 선(축소된 가는 선)도 점이 �
   const d = new Uint8ClampedArray(2 * 4 * 4).fill(255)
   for (const p of [0, 2, 4, 6]) d[p * 4] = d[p * 4 + 1] = d[p * 4 + 2] = 200 // 왼쪽 열만 회색
   assert.equal(pixelsToBraille(d, 2, 4, false), '⡇\n')
+})
+
+test('이모지: 빨강→🟥, 흰색/투명→⬜', () => {
+  assert.equal(pixelsToEmoji(px(220, 50, 50, 255, 255, 255, 255, 255, 0, 0, 0, 0), 3, 1), '🟥⬜⬜\n')
+})
+
+test('문장: 검정 2칸+흰 1칸', () => {
+  assert.equal(pixelsToPhrase(px(0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255), 3, 1, 'ab', false), 'ab \n')
+})
+
+test('문장: 한글이면 빈칸은 전각 공백, 프리셋 한글은 전각 공백으로 시작', () => {
+  assert.equal(pixelsToPhrase(px(255, 255, 255, 255), 1, 1, '가', false), '　\n')
+  assert.equal(PRESETS['한글'][0], '　')
 })
