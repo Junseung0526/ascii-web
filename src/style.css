@@ -22,3 +22,6 @@ button:hover, button:focus-visible { color: var(--accent); }
 button kbd { color: var(--mute); font: inherit; }
 #msg { color: var(--accent); min-height: 1.45em; }
 @media (max-width: 700px) { .app { flex-direction: column-reverse; } aside { width: auto; } main { min-height: 60vh; } }
+select { background: #111; color: var(--sidefg); border: 1px solid #333; font: inherit; padding: 2px 4px; width: 150px; }
+button:disabled { color: var(--mute); cursor: wait; }
+#fx { display: block; margin: 12px; }
