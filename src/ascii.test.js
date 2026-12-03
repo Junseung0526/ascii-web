@@ -23,11 +23,11 @@ test('컬러 모드는 < 를 이스케이프', () => {
   assert.match(html, /&lt;/)
 })
 
-test('점자: 2x4 전부 검정이면 ⣿, 전부 흰색이면 빈 점자', () => {
+test('점자: 2x4 전부 검정이면 ⣿, 전부 흰색이면 공백 아닌 ⠄', () => {
   const black = new Uint8ClampedArray(2 * 4 * 4).fill(0).map((v, i) => (i % 4 === 3 ? 255 : 0))
   const white = new Uint8ClampedArray(2 * 4 * 4).fill(255)
   assert.equal(pixelsToBraille(black, 2, 4, false), '⣿\n')
-  assert.equal(pixelsToBraille(white, 2, 4, false), '⠀\n')
+  assert.equal(pixelsToBraille(white, 2, 4, false), '⠄\n')
 })
 
 test('점자: 왼쪽 위 점 하나만', () => {
