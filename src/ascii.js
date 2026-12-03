@@ -1,6 +1,51 @@
+export const PRESETS = { '기본': ' .:-=+*#%@', '블록': ' ░▒▓█', '한글': '　ㆍㅇㅁ몸뭡뷁', '점': ' ·•●' }
+
+const EMOJI = [['🟥', 220, 50, 50], ['🟧', 240, 140, 30], ['🟨', 250, 210, 40], ['🟩', 60, 170, 70], ['🟦', 50, 110, 220],
+  ['🟪', 140, 70, 190], ['🟫', 130, 80, 40], ['⬛', 20, 20, 20], ['⬜', 240, 240, 240]]
+
+// 픽셀마다 팔레트에서 RGB 거리가 가장 가까운 이모지. 투명은 흰색 취급
+export function pixelsToEmoji(d, cols, rows) {
+  let text = ''
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const i = (y * cols + x) * 4, a = d[i + 3] / 255
+      const p = [0, 1, 2].map(k => d[i + k] * a + 255 * (1 - a))
+      let best = EMOJI[0], bd = Infinity
+      for (const e of EMOJI) {
+        const dist = (p[0] - e[1]) ** 2 + (p[1] - e[2]) ** 2 + (p[2] - e[3]) ** 2
+        if (dist < bd) { bd = dist; best = e }
+      }
+      text += best[0]
+    }
+    text += '\n'
+  }
+  return text
+}
+
+// 한글·전각 기호·이모지만 전각 취급 (░▒▓█ •● ★ 같은 기호는 반각)
+const isWide = s => [...s].some(c => { const u = c.codePointAt(0); return (u >= 0x1100 && u <= 0x11ff) || (u >= 0x3000 && u <= 0x318f) || (u >= 0xac00 && u <= 0xd7a3) || u >= 0x1f000 })
+
+// 채움 정도(어두운 곳, invert면 밝은 곳)가 0.5 이상인 칸에 phrase 글자를 순서대로 채움
+export function pixelsToPhrase(d, cols, rows, phrase, invert) {
+  const p = [...(phrase || '').replace(/\s/g, '')]
+  if (!p.length) p.push('#')
+  const blank = isWide(p.join('')) ? '　' : ' '
+  let text = '', n = 0
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const i = (y * cols + x) * 4, a = d[i + 3] / 255
+      let l = ((0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255) * a + (1 - a)
+      if (!invert) l = 1 - l
+      text += l >= 0.5 ? p[n++ % p.length] : blank
+    }
+    text += '\n'
+  }
+  return text
+}
+
 // RGBA 픽셀 → 아스키 문자. 문자 세트는 앞쪽이 "비어 보이는" 문자.
 export function pixelsToAscii(d, cols, rows, chars, invert, color) {
-  chars ||= ' .#'
+  chars = [...(chars || ' .#')]
   let text = '', html = ''
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
@@ -76,8 +121,12 @@ function sample(el, w, h, cols, rows, contrast, cv) {
 // 이미지/영상 요소를 캔버스로 축소해서 변환
 export function elementToAscii(el, w, h, opt, cv) {
   const cols = opt.cols
-  const rows = Math.max(1, Math.round((cols * h) / w * 0.5)) // 글자 칸이 세로로 약 2배라서 0.5
-  return pixelsToAscii(sample(el, w, h, cols, rows, opt.contrast, cv), cols, rows, opt.chars, opt.invert !== opt.dark, opt.color)
+  const k = opt.mode === 'emoji' || isWide(opt.mode === 'phrase' ? opt.phrase || '' : opt.chars || '') ? 1 : 0.5 // 이모지·전각 칸은 정사각형, 일반 글자 칸은 세로로 약 2배
+  const rows = Math.max(1, Math.round((cols * h) / w * k))
+  const d = sample(el, w, h, cols, rows, opt.contrast, cv)
+  if (opt.mode === 'emoji') return { text: pixelsToEmoji(d, cols, rows), html: '' }
+  if (opt.mode === 'phrase') return { text: pixelsToPhrase(d, cols, rows, opt.phrase, opt.invert !== opt.dark), html: '' }
+  return pixelsToAscii(d, cols, rows, opt.chars, opt.invert !== opt.dark, opt.color)
 }
 
 // shortcut: 너비 30칸 고정(모바일 카톡 말풍선 기준 추정), 줄바꿈되면 슬라이더로 빼기
